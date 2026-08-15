@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yeni Şifre Belirle — Özgürlük</title><link rel="stylesheet" href="./_style.css"></head>
+<body><main>
+  <h1>Yeni şifre belirle</h1>
+  <p id="hint">Yeni şifren en az 6 karakter olmalı.</p>
+  <form id="f">
+    <input type="password" id="p1" placeholder="Yeni şifre" minlength="6" required autocomplete="new-password">
+    <input type="password" id="p2" placeholder="Yeni şifre (tekrar)" minlength="6" required autocomplete="new-password">
+    <button type="submit" id="b">Şifreyi güncelle</button>
+  </form>
+  <div class="msg" id="m"></div>
+<script>
+const SUPABASE_URL = "https://hfbbrkuguymnczrftisv.supabase.co";
+const ANON = "sb_publishable__oRfW4chRoW6P76UoxbsGg_Vd7uiH7_";
+const m=document.getElementById("m"),f=document.getElementById("f"),b=document.getElementById("b");
+const h=new URLSearchParams(location.hash.slice(1));
+const token=h.get("access_token");
+if(!token){
+  f.style.display="none";
+  document.getElementById("hint").textContent="Bu bağlantı geçersiz ya da süresi dolmuş. Uygulamadan yeniden şifre sıfırlama isteyin.";
+}
+f.addEventListener("submit",async(e)=>{
+  e.preventDefault();
+  const p1=document.getElementById("p1").value,p2=document.getElementById("p2").value;
+  m.className="msg";
+  if(p1!==p2){m.className="msg err";m.textContent="Şifreler birbiriyle uyuşmuyor.";return;}
+  b.disabled=true;m.textContent="Güncelleniyor…";
+  try{
+    const r=await fetch(SUPABASE_URL+"/auth/v1/user",{
+      method:"PUT",
+      headers:{"apikey":ANON,"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({password:p1})
+    });
+    if(r.ok){
+      f.style.display="none";
+      m.textContent="Şifren güncellendi. Uygulamaya dönüp yeni şifrenle giriş yapabilirsin.";
+    }else{
+      const d=await r.json().catch(()=>({}));
+      m.className="msg err";
+      m.textContent="Güncellenemedi: "+(d.msg||d.error_description||("hata "+r.status));
+      b.disabled=false;
+    }
+  }catch(err){
+    m.className="msg err";
+    m.textContent="Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.";
+    b.disabled=false;
+  }
+});
+</script>
+</main></body></html>
